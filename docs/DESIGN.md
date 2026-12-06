@@ -37,3 +37,16 @@ soap on the bathroom floor · cling film on the toilet · blue dye in the shower
 alarm clock set to 4 AM · marbles on the hallway floor · bucket of water over the door · pink sock in the white wash · bubble bath in the washer ·
 loosen the lawnmower bolts · garden sprinkler under the lounger · garden gnome army · dog treats in his slipper (Biscuit chases him) · fake mouse in the cereal ·
 shaving foam in the slippers · drum kit hidden in the kids' room.
+
+## Rules as built
+- 100 pts per prank, +50 combo if within 15 s of the previous one. Audience = score / (100 x pranks). Stars: finish = 1, audience >= 60% = 2, >= 90% = 3. Saved in PlayerPrefs `tt_stars_<i>`; next level unlocks once the previous has a star; `?unlock=1` unlocks all.
+- After `need` pranks the EXIT badge appears at the front door; all pranks = auto win; time up wins only if `need` is met; caught = fail.
+- Detection: suspicion builds in the cone (tiptoe 0.6x range, sitting 2.8 range, night 0.82x, rage widens/speeds), >0.3 alert, 1.0 chase. Hidden Pip is invisible.
+- Biscuit: sleeps, wakes on running/noise nearby, barks (Crabtree searches the spot); dog-treat prank makes him chase Crabtree.
+- Screens: menu -> level select (stars/locks) -> intro card -> play (HUD: prank checklist, audience bar, rage bar, tiptoe, inventory) -> pause (resume/restart/levels/sound) -> results (stars, retry/levels/next).
+- Audio: `tools/build_audio.py` synthesises all SFX + a 16-bar music loop into Assets/Resources/sfx.
+
+## Testing
+- `tools/play.py URL OUT levels speed`: runs `check` (reachability, triggers, items) then an autoplay bot (predicts Crabtree's cone along his route, hides while waiting) on each level; prints `RESULT ...` lines + console errors. `BOTLOG=1` dumps bot decisions. `TIP_DEV=1 ./build.sh` = development build with full stack traces.
+- `tools/shots.py URL OUT`: menu/levels/intro/play/pause/night/results screenshots.
+- `tools/portal_deploy.py`: scoped digest deploy of /tiptoe/* + one home card (run under `flock /workspace/atallah-games-deploy.lock`).
