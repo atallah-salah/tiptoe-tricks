@@ -362,7 +362,7 @@ public partial class Game
         var sp = StandPoint(p); var k = pranks.Find(q => q.prop == p);
         float work = p.give != null && !searched.Contains(p.id) ? 1.1f : k != null ? k.info.setup : 0;
         var path = H.Path(pl.pos, sp); float travel = PathLen(path, pl.pos) / 1.6f;
-        if (Seen(sp, Watch(travel + work + 2.5f))) return false;
+        if (Seen(sp, Watch(travel + work + 5f))) return false;
         if (!RouteClear(path, Watch(travel + .5f))) return false;
         if (k != null && L.routine[ri].at == k.Trig && (nb.state == "use" || nb.state == "sit" || nb.state == "toSeat")) return false;
         return true;
