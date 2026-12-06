@@ -14,14 +14,14 @@ public class RigDef
     public static readonly RigDef Pip = new RigDef { head = "pip_head", torso = "pip_torso", arm = "pip_arm", shoe = "pip_shoe", scale = 1.2f, shY = .19f, footY = .085f, stride = .6f, armReach = .2f, headX = .025f, turnK = 13, headK = 18 };
     public static readonly RigDef Crab = new RigDef { head = "crab_head", torso = "crab_torso", arm = "crab_arm", shoe = "crab_shoe", scale = 1.2f, shY = .27f, footY = .11f, stride = .58f, armReach = .16f, headX = .05f, bob = .022f, twist = .07f, turnK = 8, headK = 11 };
 }
-public struct RigIn { public float sneak, run, sit, reach, scared, angry, slip; public float lookDeg; public bool hasLook; }
+public struct RigIn { public float sneak, run, sit, reach, scared, angry, slip, hop; public float lookDeg; public bool hasLook; }
 
 public class Rig
 {
     public readonly Transform root, body; readonly RigDef D; readonly List<SpriteRenderer> pool = new List<SpriteRenderer>(); readonly SpriteRenderer shadow; int used;
     public float ang, angV, headRel, headV, phase, spd, fm, t, sq, sqv, seed; float lastX, lastY; bool init;
     public float wSneak, wRun, wSit, wReach, wScared, wAngry, wSlip; public float Speed => spd;
-    public readonly int order;
+    public readonly int order; public Color tint = Color.white; public float alpha = 1, wHop;
     public Rig(Transform parent, string name, RigDef d, int order, float seed = 0)
     {
         D = d; this.order = order; this.seed = seed;
@@ -43,7 +43,7 @@ public class Rig
         float dx = pos.x - lastX, dy = pos.y - lastY, d = Mathf.Sqrt(dx * dx + dy * dy); if (d > 1.2f) d = 0; lastX = pos.x; lastY = pos.y;
         t += dt; float v = d / dt, prev = spd; spd += (v - spd) * K(12, dt); fm += ((spd > .05f ? 1 : 0) - fm) * K(7, dt);
         wSneak += (i.sneak - wSneak) * K(7, dt); wRun += (i.run - wRun) * K(7, dt); wSit += (i.sit - wSit) * K(6, dt); wReach += (i.reach - wReach) * K(7, dt);
-        wScared += (i.scared - wScared) * K(9, dt); wAngry += (i.angry - wAngry) * K(6, dt); wSlip += (i.slip - wSlip) * K(10, dt);
+        wScared += (i.scared - wScared) * K(9, dt); wAngry += (i.angry - wAngry) * K(6, dt); wSlip += (i.slip - wSlip) * K(10, dt); wHop += (i.hop - wHop) * K(10, dt);
         float L = D.stride * (1 + .45f * wRun) * (1 - .3f * wSneak) * D.scale; phase += d / L;   // body is scaled: keep planted feet in step with the ground
         // stop squash spring
         sqv += Mathf.Max(0, prev - spd) * .25f; int n = Mathf.Max(1, Mathf.CeilToInt(dt * 120)); float hs = dt / n;
@@ -60,11 +60,12 @@ public class Rig
     {
         var sp = Art.Get(part); if (sp == null) return; var r = Next(); if (r.sprite != sp) r.sprite = sp;
         r.transform.localPosition = new Vector3(x, y, 0); r.transform.localRotation = Quaternion.Euler(0, 0, rot * Mathf.Rad2Deg); r.transform.localScale = new Vector3(sx, sy, 1);
-        var c = r.color; c.a = a; r.color = c;
+        r.color = new Color(tint.r, tint.g, tint.b, a * alpha);
     }
     void Layout()
     {
         used = 0; body.localRotation = Quaternion.Euler(0, 0, ang * Mathf.Rad2Deg);
+        float hopS = 1 + wHop * .13f * Mathf.Abs(Mathf.Sin(t * 13)); body.localScale = Vector3.one * D.scale * hopS;
         float m = Mathf.Clamp01(spd / 1.6f), TAU = Mathf.PI * 2, u = phase, cw = Mathf.Cos(TAU * u), sw = Mathf.Sin(TAU * u);
         float crouch = .1f * wSneak + .06f * wSit, k = 1 - crouch;
         float br = Mathf.Sin(t * TAU / 3.6f + seed) * D.breath * (1 - .6f * m);
@@ -104,7 +105,7 @@ public class Rig
         float shw = Art.Size(D.torso).y * D.scale;
         shadow.transform.localPosition = new Vector3(.05f, -.07f, 0); shadow.transform.localScale = new Vector3(shw * 1.25f, shw * 1.0f, 1);
     }
-    public void SetAlpha(float a) { foreach (var r in pool) { var c = r.color; c.a = a; r.color = c; } var sc = shadow.color; sc.a = .32f * a; shadow.color = sc; }
+    public void SetAlpha(float a) { alpha = a; var sc = shadow.color; sc.a = .32f * a; shadow.color = sc; }
 }
 
 // Biscuit the bulldog: 4-paw trot driven by distance, wagging body, sleeping pose.

@@ -30,7 +30,8 @@ public static class TipBuild
         PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.WebGL, ManagedStrippingLevel.Low);
         PlayerSettings.SplashScreen.show = false;
         QualitySettings.antiAliasing = 0;
-        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = "Build/WebGL", target = BuildTarget.WebGL });
+        PlayerSettings.WebGL.exceptionSupport = System.Environment.GetEnvironmentVariable("TIP_DEV") == "1" ? WebGLExceptionSupport.FullWithStacktrace : WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = "Build/WebGL", target = BuildTarget.WebGL, options = System.Environment.GetEnvironmentVariable("TIP_DEV") == "1" ? BuildOptions.Development : BuildOptions.None });
         Debug.Log("TIPTOE BUILD RESULT: " + r.summary.result + " size=" + r.summary.totalSize);
         EditorApplication.Exit(r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
     }

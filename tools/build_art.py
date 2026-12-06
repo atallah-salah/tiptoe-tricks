@@ -26,7 +26,7 @@ def part(name, sh, box, rot, size, piv=(.5, .5), shadow=False, squash=None, flip
     P[name] = dict(sh=sh, box=box, rot=rot, size=size, piv=piv, shadow=shadow, squash=squash, flip=flip)
 # ---------------- characters (front = +x). size = longest side in world units (1 unit ~ 1 m)
 part('pip_head', 'parts_pip.jpg', (176, 112, 378, 393), 90, .34)
-part('pip_torso', 'parts_pip.jpg', (556, 111, 919, 431), 90, .56, squash=('x', .58))
+part('pip_torso', 'pip_torso_top.jpg', (142, 170, 555, 445), 90, .5, squash=('x', .72))   # overhead shoulders, hood on the back (no front pocket)
 part('pip_arm', 'parts_pip.jpg', (116, 482, 449, 590), 0, .40, (.06, .5))
 part('pip_shoe', 'parts_pip.jpg', (610, 688, 702, 905), 90, .21)
 part('crab_head', 'parts_crabtree.jpg', (170, 158, 383, 386), 90, .36)
@@ -57,6 +57,73 @@ part('bookshelf', L, (138, 544, 261, 966), 0, 2.1, shadow=True)
 part('plant_monstera', L, (358, 647, 631, 898), 0, 1.0, shadow=True)
 part('floor_lamp', L, (727, 696, 886, 908), 0, .6, shadow=True)
 
+B = 'props_bath.jpg'
+part('bathtub', B, (38, 78, 378, 324), 0, 1.6, shadow=True)
+part('toilet', B, (433, 63, 588, 332), 0, .72, shadow=True)
+part('vanity', B, (678, 81, 969, 319), 0, 1.05, shadow=True)
+part('shower', B, (77, 387, 321, 632), 0, 1.0, shadow=True)
+part('rug_bathmat', B, (385, 399, 641, 625), 0, .8)
+part('basket', B, (692, 388, 956, 625), 0, .62, shadow=True)
+part('towel_rail', B, (95, 674, 288, 930), 0, .62, shadow=True)
+part('fern', B, (375, 668, 636, 922), 0, .6, shadow=True)
+part('soapdish', B, (711, 726, 933, 905), 0, .28, shadow=True)
+D = 'props_bed.jpg'
+part('bed_double', D, (58, 21, 347, 381), 0, 2.1, shadow=True)
+part('nightstand_clock', D, (421, 80, 621, 306), 0, .55, shadow=True)
+part('nightstand_book', D, (731, 113, 924, 308), 0, .55, shadow=True)
+part('wardrobe', D, (90, 403, 274, 700), 0, 1.25, shadow=True)
+part('dresser', D, (363, 399, 667, 654), 0, 1.25, shadow=True)
+part('rug_oval', D, (693, 428, 987, 650), 0, 2.0)
+part('slippers', D, (99, 744, 276, 938), 0, .42, shadow=True)
+part('armchair_mustard', D, (397, 698, 628, 954), 0, .95, shadow=True)
+part('hamper', D, (739, 716, 924, 952), 0, .55, shadow=True)
+Kd = 'props_kids.jpg'
+part('bed_kid', Kd, (51, 18, 286, 377), 0, 1.9, shadow=True)
+part('toychest', Kd, (377, 34, 613, 365), 0, .95, shadow=True)
+part('drums', Kd, (667, 63, 999, 363), 0, 1.4, shadow=True)
+part('kids_desk', Kd, (31, 420, 311, 655), 0, 1.05, shadow=True)
+part('rug_road', Kd, (347, 396, 641, 672), 0, 1.8)
+part('blocks', Kd, (682, 413, 972, 655), 0, .8)
+part('teddy', Kd, (54, 685, 264, 944), 0, .48, shadow=True)
+part('toys', Kd, (332, 748, 642, 915), 0, .75, shadow=True)
+part('beanbag', Kd, (694, 713, 960, 947), 0, .9, shadow=True)
+Dn = 'props_dining.jpg'
+part('dining_table', Dn, (48, 74, 407, 296), 0, 2.4, shadow=True)
+part('dining_chair', Dn, (466, 70, 594, 282), 0, .66, shadow=True)
+part('sideboard', Dn, (682, 88, 961, 274), 0, 1.6, shadow=True)
+part('console', Dn, (76, 361, 347, 545), 0, 1.3, shadow=True)
+part('rug_hall', Dn, (444, 330, 607, 630), 0, 2.4)
+part('shoe_rack', Dn, (698, 386, 945, 566), 0, 1.0, shadow=True)
+part('umbrellas', Dn, (109, 664, 271, 913), 0, .5, shadow=True)
+part('clock_grand', Dn, (470, 650, 572, 966), 0, .8, shadow=True)
+part('coat_stand', Dn, (731, 652, 892, 953), 0, .7, shadow=True)
+U = 'props_utility.jpg'
+part('washer', U, (117, 81, 278, 298), 0, .72, shadow=True)
+part('dryer', U, (418, 81, 578, 298), 0, .72, shadow=True)
+part('ironing', U, (663, 126, 960, 226), 0, 1.4, shadow=True)
+part('drying_rack', U, (66, 400, 346, 575), 0, 1.3, shadow=True)
+part('laundry_shelf', U, (423, 388, 578, 576), 0, .8, shadow=True)
+part('car', U, (711, 291, 887, 620), 0, 3.9, shadow=True)
+part('workbench', U, (80, 707, 352, 861), 0, 1.7, shadow=True)
+part('mower', U, (418, 644, 576, 917), 0, .95, shadow=True)
+part('bike', U, (736, 645, 886, 943), 0, 1.5, shadow=True)
+G = 'props_garden.jpg'
+part('lounger', G, (132, 58, 262, 334), 0, 1.9, shadow=True)
+part('bbq', G, (400, 102, 608, 297), 0, .85, shadow=True)
+part('parasol', G, (689, 69, 946, 325), 0, 1.9, shadow=True)
+part('flowerbed', G, (110, 386, 282, 627), 0, 1.6, shadow=True)
+part('gnome', G, (454, 419, 559, 568), 0, .36, shadow=True)
+part('sprinkler', G, (740, 436, 894, 591), 0, .45, shadow=True)
+part('pool', G, (82, 690, 313, 920), 0, 1.7, shadow=True)
+part('hedge', G, (394, 694, 616, 918), 0, 1.1, shadow=True)
+part('bench', G, (748, 675, 878, 937), 0, 1.5, shadow=True)
+# ---------------- item icons (4x3 grid cells, 288 px)
+IA = ['whoopee', 'mustard', 'pepper', 'glue', 'soap', 'clingfilm', 'dye', 'hotsauce', 'spider', 'marbles', 'pinksock', 'itch']
+IB = ['wrench', 'gnome', 'treats', 'mouse', 'foam', 'tape', 'record', 'drumsticks', 'duck', 'batteries', 'popper', 'bell']
+for sh, names in (('items_a.jpg', IA), ('items_b.jpg', IB)):
+    for i, n in enumerate(names):
+        c, r = i % 4, i // 4; part('it_' + n, sh, (c * 288 + 4, r * 288 + 4, c * 288 + 284, r * 288 + 284), 0, .62)
+
 def shadow_of(im, blur):
     a = im.getchannel('A'); pad = blur * 3
     big = Image.new('L', (im.width + pad * 2, im.height + pad * 2), 0); big.paste(a, (pad, pad))
@@ -74,18 +141,26 @@ def build():
         if s['shadow']:
             blur = max(4, int(PPU * .05)); sh, pad = shadow_of(im, blur); imgs[n + '_sh'] = sh
             Ls = max(sh.size) / PPU; meta_extra[n + '_sh'] = (Ls, (.5, .5))
-    order = sorted(imgs, key=lambda n: -imgs[n].height); W = 4096; x = y = 0; rowh = 0; pos = {}
+    order = sorted(imgs, key=lambda n: -imgs[n].height); W = 4096; HMAX = 4096; pages = [[]]; x = y = 0; rowh = 0; pos = {}
     for n in order:
         im = imgs[n]
         if x + im.width + PAD > W: x = 0; y += rowh + PAD; rowh = 0
-        pos[n] = (x, y); x += im.width + PAD; rowh = max(rowh, im.height)
-    H = y + rowh; H2 = 1
-    while H2 < H: H2 *= 2
-    atlas = Image.new('RGBA', (W, H2), (0, 0, 0, 0)); meta = {'ppu': PPU, 'w': W, 'h': H2, 'parts': {}}
-    for n, im in imgs.items():
-        px, py = pos[n]; atlas.paste(im, (px, py)); size, piv = meta_extra[n]
-        meta['parts'][n] = {'x': px, 'y': py, 'w': im.width, 'h': im.height, 'sw': round(im.width / PPU, 4), 'sh': round(im.height / PPU, 4), 'px': piv[0], 'py': piv[1]}
-    atlas.save(OUT + 'atlas.png', optimize=True); json.dump(meta, open(OUT + 'art.json', 'w'), separators=(',', ':'))
+        if y + im.height > HMAX: pages.append([]); x = y = 0; rowh = 0
+        pos[n] = (len(pages) - 1, x, y); pages[-1].append(n); x += im.width + PAD; rowh = max(rowh, im.height)
+    meta = {'ppu': PPU, 'pages': [], 'parts': {}}
+    for pi, names in enumerate(pages):
+        H = max(pos[n][2] + imgs[n].height for n in names); H2 = 1
+        while H2 < H: H2 *= 2
+        atlas = Image.new('RGBA', (W, H2), (0, 0, 0, 0))
+        for n in names:
+            _, px, py = pos[n]; im = imgs[n]; atlas.paste(im, (px, py)); size, piv = meta_extra[n]
+            meta['parts'][n] = {'pg': pi, 'x': px, 'y': py, 'w': im.width, 'h': im.height, 'sw': round(im.width / PPU, 4), 'sh': round(im.height / PPU, 4), 'px': piv[0], 'py': piv[1]}
+        atlas.save(OUT + 'atlas%d.png' % pi, optimize=True); meta['pages'].append(H2)
+    json.dump(meta, open(OUT + 'art.json', 'w'), separators=(',', ':'))
+    for f in os.listdir(OUT):
+        if f.startswith('atlas') and f.endswith('.png') and f[5:-4].isdigit() and int(f[5:-4]) >= len(pages): os.remove(OUT + f)
+    if os.path.exists(OUT + 'atlas.png'): os.remove(OUT + 'atlas.png'); os.path.exists(OUT + 'atlas.png.meta') and os.remove(OUT + 'atlas.png.meta')
+    W, H2 = W, len(pages)
     print('atlas', W, H2, len(imgs), 'parts')
 
 # ---------------- tileable procedural floors (512 px = 2 world units)
@@ -144,4 +219,6 @@ if __name__ == '__main__':
     carpet([170, 188, 214], 'carpet_blue'); carpet([214, 186, 160], 'carpet_beige')
     grass(); paving()
     tiles([150, 150, 150], [142, 142, 142], [110, 110, 110], 128, 'concrete')
+    tiles([226, 232, 236], [196, 210, 220], [170, 180, 188], 64, 'tile_laundry')
+    wood([150, 104, 70], [96, 64, 40], 32, 'wood_dark')
     print('floors ok')

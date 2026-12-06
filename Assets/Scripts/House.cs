@@ -8,6 +8,7 @@ public class House
 {
     public readonly LevelDef L; public readonly Transform root; public Rect bounds;
     public readonly List<Rect> walls = new List<Rect>();            // solid rects (LOS + walk)
+    public readonly List<SpriteRenderer> lights = new List<SpriteRenderer>();
     public readonly Dictionary<string, Transform> propT = new Dictionary<string, Transform>();
     public const float Cell = .2f; public int gw, gh; public bool[] block; Vector2 g0;
     const float ExtT = .28f, IntT = .16f;
@@ -16,7 +17,7 @@ public class House
     public House(LevelDef l, Transform parent)
     {
         L = l; root = new GameObject("House").transform; root.SetParent(parent, false); bounds = l.Bounds;
-        Garden(); Floors(); Walls(); Props(); Grid();
+        Garden(); Floors(); Patches(); Walls(); Props(); Grid();
     }
     // ---------------------------------------------------------------- visuals
     MeshRenderer Quad(string name, Rect r, Material m, int order, float uvScale = .5f, Color? tint = null)
@@ -58,18 +59,22 @@ public class House
     {
         foreach (var r in L.rooms)
         {
-            Quad("floor_" + r.name, r.r, Art.Floor(r.floor), -100, .5f);
+            Quad("floor_" + r.name, r.r, Art.Floor(r.floor), r.outdoor ? -101 : -100, r.outdoor ? .4f : .5f);
+            if (r.outdoor) continue;
             // ambient occlusion along all four walls + soft room-corner light from the windows
             AO(new Vector2(r.r.center.x, r.r.yMax), r.r.width, 180); AO(new Vector2(r.r.center.x, r.r.yMin), r.r.width, 0);
             AO(new Vector2(r.r.xMin, r.r.center.y), r.r.height, -90); AO(new Vector2(r.r.xMax, r.r.center.y), r.r.height, 90);
         }
     }
+    void Patches() { foreach (var (r, f) in L.patches) { Quad("patch", r, Art.Floor(f), -99, .5f); var e = Art.SR("patchShade", Art.Round(20), new Color(.15f, .1f, .05f, .12f), -98, root); e.transform.localPosition = r.center + new Vector2(.04f, -.05f); e.transform.localScale = new Vector3(r.width + .1f, r.height + .1f, 1); e.sortingOrder = -100; } }
     void AO(Vector2 at, float len, float rot)
     {
         var s = Art.SR("ao", Art.Fade, new Color(.25f, .15f, .05f, .22f), -90, root); s.transform.localPosition = at; s.transform.localRotation = Quaternion.Euler(0, 0, rot);
         s.transform.localScale = new Vector3(len, .55f, 1);
     }
     bool InRoom(Vector2 p) { foreach (var r in L.rooms) if (r.r.Contains(p)) return true; return false; }
+    bool Indoor(Vector2 p) { foreach (var r in L.rooms) if (!r.outdoor && r.r.Contains(p)) return true; return false; }
+    bool Outdoor(Vector2 p) { foreach (var r in L.rooms) if (r.outdoor && r.r.Contains(p)) return true; return false; }
     bool OnOpening(List<Opening> list, Vector2 p, bool vertical, out Opening hit)
     {
         foreach (var o in list) if (o.vertical == vertical)
@@ -86,7 +91,7 @@ public class House
         foreach (var r in L.rooms) { hs.Add(r.r.yMin); hs.Add(r.r.yMax); vs.Add(r.r.xMin); vs.Add(r.r.xMax); }
         foreach (var y in hs) Line(y, false); foreach (var x in vs) Line(x, true);
         // corner posts so thick exterior walls meet cleanly
-        foreach (var r in L.rooms) foreach (var c in new[] { new Vector2(r.r.xMin, r.r.yMin), new Vector2(r.r.xMax, r.r.yMin), new Vector2(r.r.xMin, r.r.yMax), new Vector2(r.r.xMax, r.r.yMax) })
+        foreach (var r in L.rooms) if (!r.outdoor) foreach (var c in new[] { new Vector2(r.r.xMin, r.r.yMin), new Vector2(r.r.xMax, r.r.yMin), new Vector2(r.r.xMin, r.r.yMax), new Vector2(r.r.xMax, r.r.yMax) })
             WallBox(new Rect(c.x - ExtT / 2, c.y - ExtT / 2, ExtT, ExtT), false);
     }
     void Line(float k, bool vertical)
@@ -101,9 +106,11 @@ public class House
                 Vector2 p = vertical ? new Vector2(k, s) : new Vector2(s, k);
                 Vector2 n = vertical ? new Vector2(.02f, 0) : new Vector2(0, .02f);
                 bool A = InRoom(p + n), B = InRoom(p - n);
-                if (A || B)
+                bool iA = Indoor(p + n), iB = Indoor(p - n), oA = Outdoor(p + n), oB = Outdoor(p - n);
+                if ((A || B) && RoomAt(p + n) == RoomAt(p - n)) { /* inside one room: no wall */ }
+                else if (A || B)
                 {
-                    t = A && B ? 1 : 0;
+                    t = iA && iB ? 1 : (iA || iB) ? 0 : (oA && oB) ? -1 : 4;
                     if (OnOpening(L.doors, p, vertical, out op)) t = 2; else if (OnOpening(L.windows, p, vertical, out op)) t = 3;
                 }
             }
@@ -118,11 +125,23 @@ public class House
     {
         float th = type == 1 ? IntT : ExtT; if (type >= 2) th = op != null && IsExterior(op) ? ExtT : IntT;
         Rect R = vertical ? new Rect(k - th / 2, a, th, b - a) : new Rect(a, k - th / 2, b - a, th);
+        if (type == 4) { Fence(R, vertical); return; }
         if (type == 0 || type == 1) { WallBox(R, type == 1); return; }
         if (type == 3) { Window(R, vertical, k); walls.Add(R); return; }
         Door(R, vertical, op);
     }
-    bool IsExterior(Opening o) { Vector2 m = o.vertical ? new Vector2(o.a.x, o.a.y + o.len / 2) : new Vector2(o.a.x + o.len / 2, o.a.y); Vector2 n = o.vertical ? new Vector2(.05f, 0) : new Vector2(0, .05f); return !(InRoom(m + n) && InRoom(m - n)); }
+    bool IsExterior(Opening o) { Vector2 m = o.vertical ? new Vector2(o.a.x, o.a.y + o.len / 2) : new Vector2(o.a.x + o.len / 2, o.a.y); Vector2 n = o.vertical ? new Vector2(.05f, 0) : new Vector2(0, .05f); return !(Indoor(m + n) && Indoor(m - n)); }
+    // garden fence: weathered boards with posts; blocks walking (and sight, it is tall)
+    void Fence(Rect r, bool vertical)
+    {
+        float th = .12f; Rect R = vertical ? new Rect(r.center.x - th / 2, r.yMin, th, r.height) : new Rect(r.xMin, r.center.y - th / 2, r.width, th);
+        walls.Add(R);
+        Art.Box("fenceSh", R.center + new Vector2(.05f, -.07f), R.size + Vector2.one * .06f, new Color(.1f, .14f, .04f, .25f), 290, root);
+        Art.Box("fence", R.center, R.size, new Color32(176, 128, 84, 255), 291, root);
+        float len = vertical ? R.height : R.width; int n = Mathf.Max(1, Mathf.RoundToInt(len / 1.2f));
+        for (int i = 0; i <= n; i++) { float t = i / (float)n; var c = vertical ? new Vector2(R.center.x, R.yMin + t * R.height) : new Vector2(R.xMin + t * R.width, R.center.y); Art.Box("post", c, Vector2.one * .2f, new Color32(132, 92, 58, 255), 292, root); Art.Box("postHi", c + new Vector2(-.02f, .02f), Vector2.one * .12f, new Color32(160, 116, 76, 255), 293, root); }
+        Art.Box("fenceHi", R.center + (vertical ? new Vector2(-.025f, 0) : new Vector2(0, .025f)), vertical ? new Vector2(.03f, R.height) : new Vector2(R.width, .03f), new Color(1, .9f, .75f, .35f), 292, root);
+    }
     void WallBox(Rect r, bool interior)
     {
         walls.Add(r);
@@ -156,10 +175,15 @@ public class House
         Vector2 into = vertical ? (InRoom(hinge + new Vector2(.3f, .3f)) ? Vector2.right : Vector2.left) : (InRoom(hinge + new Vector2(.3f, .3f)) ? Vector2.up : Vector2.down);
         float baseAng = vertical ? 90 : 0; float swing = vertical ? (into.x > 0 ? -80 : 80) : (into.y > 0 ? 80 : -80);
         var leafPivot = new GameObject("doorPivot").transform; leafPivot.SetParent(root, false); leafPivot.localPosition = hinge; leafPivot.localRotation = Quaternion.Euler(0, 0, baseAng + swing);
-        var lsh = Art.SR("doorShadow", Art.White, new Color(.2f, .12f, .05f, .18f), 40, leafPivot); lsh.transform.localPosition = new Vector3(len * .47f + .03f, -.06f); lsh.transform.localScale = new Vector3(len * .94f, .14f, 1);
-        var le = Art.SR("doorEdge", Art.White, new Color32(110, 72, 42, 255), 41, leafPivot); le.transform.localPosition = new Vector3(len * .47f, 0); le.transform.localScale = new Vector3(len * .94f, .12f, 1);
-        var l = Art.SR("door", Art.White, ext ? new Color32(196, 82, 58, 255) : new Color32(196, 150, 100, 255), 42, leafPivot); l.transform.localPosition = new Vector3(len * .47f, 0); l.transform.localScale = new Vector3(len * .9f, .09f, 1);
-        var kn = Art.SR("knob", Art.Glow, new Color32(230, 196, 90, 255), 43, leafPivot); kn.transform.localPosition = new Vector3(len * .84f, 0); kn.transform.localScale = Vector3.one * .09f;
+        float sgn = Mathf.Sign(swing);
+        var arc = Art.SR("swingArc", Art.Quarter, new Color(.3f, .2f, .1f, .07f), -85, leafPivot); arc.transform.localRotation = Quaternion.Euler(0, 0, sgn > 0 ? -90 : 0); arc.transform.localScale = new Vector3(len * .94f, len * .94f, 1);
+        if (sgn < 0) arc.transform.localRotation = Quaternion.Euler(0, 0, 0); else arc.transform.localRotation = Quaternion.Euler(0, 0, -90);
+        float lt = ext ? .13f : .11f;
+        var lsh = Art.SR("doorShadow", Art.White, new Color(.2f, .12f, .05f, .2f), 40, leafPivot); lsh.transform.localPosition = new Vector3(len * .47f + .04f, -.07f); lsh.transform.localScale = new Vector3(len * .94f, lt + .05f, 1);
+        var le = Art.SR("doorEdge", Art.White, ext ? new Color32(92, 58, 34, 255) : new Color32(120, 82, 50, 255), 41, leafPivot); le.transform.localPosition = new Vector3(len * .47f, 0); le.transform.localScale = new Vector3(len * .94f, lt, 1);
+        var l = Art.SR("door", Art.White, ext ? new Color32(150, 98, 60, 255) : new Color32(204, 160, 110, 255), 42, leafPivot); l.transform.localPosition = new Vector3(len * .47f, 0); l.transform.localScale = new Vector3(len * .9f, lt * .7f, 1);
+        var lhi = Art.SR("doorHi", Art.White, new Color(1, .92f, .8f, .35f), 43, leafPivot); lhi.transform.localPosition = new Vector3(len * .47f, lt * .12f); lhi.transform.localScale = new Vector3(len * .84f, lt * .18f, 1);
+        var kn = Art.SR("knob", Art.Glow, new Color32(236, 200, 96, 255), 44, leafPivot); kn.transform.localPosition = new Vector3(len * .84f, 0); kn.transform.localScale = Vector3.one * .11f;
         // frame posts
         Vector2 a = vertical ? new Vector2(op.a.x, op.a.y) : op.a, b = vertical ? new Vector2(op.a.x, op.a.y + op.len) : new Vector2(op.a.x + op.len, op.a.y);
         float th = ext ? ExtT : IntT;
@@ -172,9 +196,11 @@ public class House
             bool rug = p.art.StartsWith("rug"); var t = new GameObject(p.id).transform; t.SetParent(root, false); t.localPosition = p.p; t.localRotation = Quaternion.Euler(0, 0, p.rot); t.localScale = Vector3.one * p.scale;
             if (Art.Has(p.art + "_sh")) { var sh = Art.SR("shadow", Art.Get(p.art + "_sh"), new Color(1, 1, 1, .62f), 10, t); sh.transform.position = (Vector3)p.p + new Vector3(.1f, -.14f, 0); }
             var r = Art.SR("art", Art.Get(p.art), Color.white, rug ? -40 : 20 + Mathf.RoundToInt(-p.p.y * 2), t);
+            if (p.art == "parasol") { r.sortingOrder = 185; r.color = new Color(1, 1, 1, .93f); }
+            if (p.art == "gnome" || p.art == "slippers" || p.art == "teddy" || p.art == "blocks" || p.art == "toys" || p.art == "sprinkler") r.sortingOrder = -20;
             if (p.art.StartsWith("dog_bed")) r.sortingOrder = -30;
             propT[p.id] = t;
-            if (p.art == "floor_lamp") { var g = Art.SR("lampGlow", Art.Glow, new Color(1f, .9f, .6f, .35f), -58, root); g.transform.localPosition = p.p; g.transform.localScale = Vector3.one * 2.6f; }
+            if (p.art == "floor_lamp") { var g = Art.SR("lampGlow", Art.Glow, new Color(1f, .9f, .6f, L.night ? .55f : .35f), -58, root); g.transform.localPosition = p.p; g.transform.localScale = Vector3.one * (L.night ? 4.2f : 2.6f); if (L.night) lights.Add(g); }
         }
     }
     public Rect PropRect(PropDef p)
@@ -191,7 +217,7 @@ public class House
         {
             var c = CellPos(x, y); bool b = !InRoom(c) && !(c.y < bounds.yMin && c.y > bounds.yMin - 2.4f && NearFrontPath(c));
             if (!b) foreach (var w in walls) if (c.x > w.xMin - rad && c.x < w.xMax + rad && c.y > w.yMin - rad && c.y < w.yMax + rad) { b = true; break; }
-            if (!b) foreach (var p in L.props) if (p.solid && !p.art.StartsWith("rug")) { var r = PropRect(p); r.xMin += .08f; r.xMax -= .08f; r.yMin += .08f; r.yMax -= .08f; if (c.x > r.xMin - rad && c.x < r.xMax + rad && c.y > r.yMin - rad && c.y < r.yMax + rad) { b = true; break; } }
+            if (!b) foreach (var p in L.props) if (p.solid && !p.art.StartsWith("rug") && p.art != "parasol") { var r = PropRect(p); r.xMin += .08f; r.xMax -= .08f; r.yMin += .08f; r.yMax -= .08f; if (c.x > r.xMin - rad && c.x < r.xMax + rad && c.y > r.yMin - rad && c.y < r.yMax + rad) { b = true; break; } }
             block[y * gw + x] = b;
         }
     }
