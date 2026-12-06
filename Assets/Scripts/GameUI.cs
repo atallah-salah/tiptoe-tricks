@@ -368,14 +368,13 @@ public partial class Game
         return true;
     }
     bool Exposed() => Seen(pl.pos, Watch(6.5f));
-    PropDef BestHide()
+    PropDef BestHide(bool any = false)
     {
-        PropDef best = null; float bd = 1e9f; var w = Watch(9);
+        PropDef best = null; float bd = 1e9f;
         foreach (var p in L.props) if (p.hide != null)
         {
-            var hp = HidePoint(p); if (Seen(hp, w, 10)) continue;
-            var path = H.Path(pl.pos, hp); float d = PathLen(path, pl.pos); if (d >= bd) continue;
-            if (!hidden && !RouteClear(path, Watch(d / 1.6f + .5f))) continue; bd = d; best = p;
+            var hp = HidePoint(p); var path = H.Path(pl.pos, hp); float d = PathLen(path, pl.pos); if (d >= bd) continue;
+            if (!any && !hidden && !RouteClear(path, Watch(d / 1.6f + .3f))) continue; bd = d; best = p;
         }
         return best;
     }
@@ -395,7 +394,7 @@ public partial class Game
         bool wantSneak = (dg != null && dg.state == "sleep" && Vector2.Distance(pl.pos, dg.pos) < 3.6f) || (H.LOS(Eye, pl.pos) && Vector2.Distance(Eye, pl.pos) < 7);
         if (wantSneak != sneak) ToggleSneak();
         if (act != null) { if (H.LOS(Eye, pl.pos) && Vector2.Distance(Eye, pl.pos) < ConeRange && !Blind && Mathf.Abs(Mathf.DeltaAngle(LookDeg, Mathf.Atan2(pl.pos.y - Eye.y, pl.pos.x - Eye.x) * Mathf.Rad2Deg)) < 70) { act = null; actProp = null; } else return; }
-        if (nb.state == "chase") { if (!hidden) { var h = BestHide(); if (h != null) { if (goalProp != h) { BotLog("flee-hide " + h.id); GoTo(h); } } } return; }
+        if (nb.state == "chase") { if (!hidden) { var h = BestHide(true); if (h != null) { if (goalProp != h) { BotLog("flee-hide " + h.id); GoTo(h); } } } return; }
         bool needMet = done >= L.need; var tasks = Tasks();
         if (needMet && (tasks.Count == 0 || timeLeft < 45))
         {
@@ -409,7 +408,8 @@ public partial class Game
         if (!hidden && (goalProp == null || goalProp.hide == null) && Exposed())
         {
             var h = BestHide(); if (h != null) { if (goalProp != h) BotLog("hide " + h.id); GoTo(h); return; }
-            var s = SafeSpot(); if (s != null && pl.path.Count == 0) { BotLog("dodge " + s.Value); goalProp = null; pl.path = H.Path(pl.pos, s.Value); }
+            var s = SafeSpot(); if (s != null) { if (pl.path.Count == 0) { BotLog("dodge " + s.Value); goalProp = null; pl.path = H.Path(pl.pos, s.Value); } return; }
+            var h2 = BestHide(true); if (h2 != null && goalProp != h2) { BotLog("last-hide " + h2.id); GoTo(h2); }
         }
     }
     // ===================================================================== level checker (logs problems for the test harness)
