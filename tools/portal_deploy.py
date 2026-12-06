@@ -73,6 +73,7 @@ assert cur==base, f"production changed meanwhile ({cur}); rerun"
 req("POST",f"/sites/{SITE}/deploys/{did}/restore"); time.sleep(5)
 after=files_map(); pub=req("GET",f"/sites/{SITE}")["published_deploy"]["id"]
 print("published", pub)
-bad=[k for k in newmap if after.get(k)!=newmap[k]]+[k for k in after if k not in newmap]
+al={k.lower():v for k,v in after.items()}; nl={k.lower():v for k,v in newmap.items()}
+bad=sorted(k for k in set(al)|set(nl) if al.get(k)!=nl.get(k))  # Netlify lists paths case-folded
 print("post-verify mismatches", bad)
 json.dump({"baseline":base,"draft":did,"published":pub,"changed":changed,"removed":removed,"mismatches":bad,"time":time.strftime("%Y-%m-%d %H:%M:%S %z")}, open(EVID+"/deploy-"+did+".json","w"), indent=1)
